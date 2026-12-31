@@ -3,33 +3,33 @@ const $=q=>document.querySelector(q), $$=q=>[...document.querySelectorAll(q)];
 const app=$('#app'), panel=$('#panel');
 const load=(key,def)=>{try{return JSON.parse(localStorage.getItem('sm1'+key))??def}catch{return def}};
 const save=(key,value)=>{try{localStorage.setItem('sm1'+key,JSON.stringify(value))}catch{}};
-const valid=k=>/^[0-5][0-5]$/.test(k);
+const valid=StudioStyle.valid;
 let shortlist=load('picks',[]).filter(valid), wishes=load('wish',[]), bag=load('bag',[]), chosen=load('logos',[0,1,2,3,4,5]);
 let selected=-1, logo=-1, phone=false, page='sites', slide=0, searchText='', filter='featured', sort='default', toastId, shareData=[], galleryScroll=0, returnTo='', focusReturn;
 let detailId=0,variant='',amount=1;
-const key=(i=selected,l=logo)=>''+i+l;
+const key=(i=selected,l=logo)=>StudioStyle.identify(i,l);
 function toast(t){const x=$('#notice');x.textContent=t;x.classList.add('show');clearTimeout(toastId);toastId=setTimeout(()=>x.classList.remove('show'),2400)}
 const isShop=()=>selected>=0;
-const favBtn=(i,l,wide=false)=>{
- const k=key(i,l),on=shortlist.includes(k);
+const favBtn=(i,l,wide=false,k=key(i,l))=>{
+ const on=shortlist.includes(k);
  const label=(on?'Remove from shortlist':'Save to shortlist')+' · '+designs[i].name+' / '+designs[l].logo;
  return `<button data-a="save:${k}" class="saveBtn ${wide?'wide':''} ${on?'on':''}" aria-pressed="${on}" aria-label="${label}" title="${label}">${icon('heart',wide?19:21,on)}${wide?'<span>'+(on?'Saved':'Save')+'</span>':''}</button>`;
 }
 const devices=()=>`<div class="devices" role="group" aria-label="Preview size">${['desktop','mobile'].map((d,k)=>`<button data-a="device:${k}" aria-pressed="${k===+phone}" class="${k===+phone?'active':''}">${icon(d,18)}<span>${k?'Mobile':'Desktop'}</span></button>`).join('')}</div>`;
-const studioHead=()=>`<header class="studioBar"><div class="wrap">${btn('sites',brand(0)+'<span class="studioLabel">Design Studio</span>','studioBrand','Showmart Design Studio')}<nav aria-label="Studio views">${btn('sites',icon('grid',18)+'Storefronts',page==='sites'?'active':'')}${btn('logos',icon('shapes',20)+'Logos',page==='logos'?'active':'')}</nav>${btn('shortlist',icon('heart',18)+'Shortlist <b>'+shortlist.length+'</b>','shortBtn '+(page==='shortlist'?'here':''))}</div></header>`;
+const studioHead=()=>`<header class="studioBar"><div class="wrap">${btn('sites',brand(0)+'<span class="studioLabel">Design Studio</span>','studioBrand','Showmart Design Studio')}<nav aria-label="Studio views">${btn('sites',icon('grid',18)+'Storefronts',page==='sites'?'active':'')}${btn('logos',icon('shapes',20)+'Logos',page==='logos'?'active':'')}</nav><div class="studioActions">${StudioStyle.switchTheme()}${btn('shortlist',icon('heart',18)+'Shortlist <b>'+shortlist.length+'</b>','shortBtn '+(page==='shortlist'?'here':''))}</div></div></header>`;
 const layoutObserver=new ResizeObserver(entries=>{for (const {target,contentRect:{width}} of entries){
  const screen=target.querySelector('.screen');if(!screen)continue;
  const mobile=target.classList.contains('phonePreview');
  const scale=mobile?Math.min(width*.88/390,.94):width/1180;
  screen.style.transform='scale('+scale+')';
 }});
-function card(i,l,combo=false){
- const d=designs[i];
- return `<article class="concept">
+function card(i,l,combo=false,id=key(i,l)){
+ const d=designs[i], description=StudioStyle.describeKey(id);
+ return `<article class="concept" data-look="${id}">
  <div class="thumb ${phone?'phonePreview':''}" style="--tint:${d.swatches[0]}">
  <div class="screen" inert aria-hidden="true"><div class="store s${i}">${aboveFold(i,l,true)}</div></div>
- <a href="#design/${key(i,l)}" class="cover" aria-label="Open ${d.name} storefront"><span>Open design</span></a>
- </div><div class="caption"><a href="#design/${key(i,l)}"><span class="index">${num(i)}</span><div>${d.name}${combo?'<small>Logo '+num(l)+' · '+designs[l].logo+'</small>':''}</div></a>${combo?'':`<div class="swatches" aria-hidden="true">${d.swatches.map(c=>`<i style="background:${c}"></i>`).join('')}</div>`}${favBtn(i,l)}</div></article>`
+ <a href="#design/${id}" class="cover" aria-label="Open ${d.name} storefront"><span>Open design</span></a>
+ </div><div class="caption"><a href="#design/${id}"><span class="index">${num(i)}</span><div>${d.name}${combo?'<small>Logo '+num(l)+' · '+designs[l].logo+'</small>'+(description?'<small>'+description+'</small>':''):''}</div></a>${combo?'':`<div class="swatches" aria-hidden="true">${d.swatches.map(c=>`<i style="background:${c}"></i>`).join('')}</div>`}${favBtn(i,l,false,id)}</div></article>`
 }
 function logoCard(d){
  return `<article class="concept logoCard"><button class="logoSample" data-a="pair:${d.i}" style="--ink:${d.swatches[0]}">${brand(d.i)}<span class="glyph">${brand(d.i)}</span></button><div class="caption">${btn('pair:'+d.i,`<span class="index">${num(d.i)}</span>${d.logo}`,'logoname')}${btn('pair:'+d.i,'Try logo','outline')}</div></article>`;
@@ -38,19 +38,19 @@ const solid=(action,t,ic)=>btn(action,(ic?icon(ic,18):'')+t,'primary');
 function gallery(){
  const saved=page==='shortlist',shared=page==='picks',logos=page==='logos',picks=shared?shareData:shortlist;
  const name=logos?'Logo concepts':shared?'Shared shortlist':saved?'Your shortlist':'Storefront concepts';
- const desc=logos?'Try any of these six logos on the storefront of your choice.':shared?'Open a pairing to explore it or save it to your own shortlist.':saved?'Your saved storefront and logo combinations are kept on this device.':'Open a design to explore it, switch logos and save your favourites.';
+ const desc=logos?'Try any of these six logos on the storefront of your choice.':shared?'Open a pairing to explore it or save it to your own shortlist.':saved?'Your saved designs include the logo, colours, type and layout you chose.':'Personalise all six or open a design to style it individually.';
  document.title='Showmart — '+name;
- const items=logos?designs.map(logoCard).join(''):saved||shared?picks.map(k=>card(+k[0],+k[1],true)).join(''):designs.map(d=>card(d.i,chosen[d.i])).join('');
- app.innerHTML=studioHead()+`<main class="wrap gallery"><div class="intro"><div><h1>${name}</h1><p>${desc}</p></div>${logos?'':saved?(items?solid('share','Share shortlist','share'):''):devices()}</div>
+ const items=logos?designs.map(logoCard).join(''):saved||shared?picks.map(k=>card(+k[0],+k[1],true,k)).join(''):designs.map(d=>card(d.i,chosen[d.i])).join('');
+ app.innerHTML=studioHead()+`<main class="wrap gallery"><div class="intro"><div><h1>${name}</h1><p>${desc}</p></div>${logos?'':saved?(items?solid('share','Share shortlist','share'):''):shared?devices():'<div class="previewActions">'+devices()+StudioStyle.toggler('galleryPaint')+'</div>'}</div>
  ${items?`<div class="deck ${phone?'mobileDeck':''}">${items}</div>`:empty('heart','No designs saved yet','Tap the heart on a design to keep it here.','sites','Browse storefronts')}
  <footer class="studioFoot"><span>Showmart Nigeria · Design preview</span><span>Sample catalogue and prices. No real orders.</span></footer></main>`;
- $$('.thumb').forEach(el=>layoutObserver.observe(el));
+ $$('.thumb').forEach(el=>layoutObserver.observe(el));StudioStyle.refreshStudio();
 }
 function empty(ic,title,desc,action,t){return `<section class="empty">${icon(ic,36)}<h3>${title}</h3><p>${desc}</p>${solid(action,t)}</section>`}
 function toolbar(){return `<header class="reviewBar">
  ${btn('gallery',icon('grid',18)+'<span>All designs</span>','goGallery','All designs')}
  <div class="switcher">${ib('prev','left','Previous design',17)}<label class="selector"><span>${num(selected)} &nbsp; ${designs[selected].name}</span>${icon('down',14)}<select aria-label="Switch storefront" id="designSelect">${designs.map(d=>`<option value="${d.i}" ${d.i===selected?'selected':''}>${num(d.i)} · ${d.name}</option>`).join('')}</select></label>${ib('next','right','Next design',17)}</div>
- <div class="reviewActions">${btn('choose',icon('shapes',18)+'<span>Switch logo</span>','changeLogo','Switch logo')}${favBtn(selected,logo,true)}${ib('share','share','Share this design',18)}</div></header>`}
+ <div class="reviewActions">${StudioStyle.toggler("shopPaint")}${btn('choose',icon('shapes',18)+'<span>Switch logo</span>','changeLogo','Switch logo')}${favBtn(selected,logo,true)}${ib('share','share','Share this design',18)}</div></header>`}
 const wishButton=id=>btn('wishItem:'+id,icon('heart',19,wishes.includes(id)),'itemWish ib '+(wishes.includes(id)?'liked':''),(wishes.includes(id)?'Unsave ':'Save ')+goods[id].name);
 function tile(id){
  const p=goods[id];return `<article class="product"><div class="pPhoto">${btn('item:'+id,img('p'+id,p.name),'photoBtn')}${wishButton(id)}${p.old?`<span class="discount">−${Math.round(100*(1-p.price/p.old))}%</span>`:''}</div><div class="pInfo"><div><small>${cats[p.c]}</small>${btn('item:'+id,p.name,'pName')}<strong>${price(p.price)}</strong> ${p.old?'<del>'+price(p.old)+'</del>':''}</div>${ib('add:'+id,'plus','Add '+p.name+' to bag',18,'quick')}</div></article>`
@@ -84,13 +84,14 @@ function view(){
  const path=location.hash.slice(1).split('/');
  if(path[0]==='design'&&valid(path[1])){
   if(!isShop()){galleryScroll=scrollY;returnTo=page==='picks'?locationForPicks():page}
-  selected=+path[1][0];logo=+path[1][1];slide=0;filter='featured';searchText='';sort='default';shopping();window.scrollTo(0,0);
+  selected=+path[1][0];logo=+path[1][1];StudioStyle.selectedStyle(path[1]);slide=0;filter='featured';searchText='';sort='default';shopping();window.scrollTo(0,0);
  }else{
   const wasShop=isShop();selected=-1;logo=-1;
   page=['logos','shortlist','picks'].includes(path[0])?path[0]:'sites';
-  shareData=[...new Set((path[1]||'').split('-').filter(valid))].slice(0,36);
+  shareData=[...new Set((path[1]||'').split('-').filter(valid))].slice(0,96);
   gallery();window.scrollTo(0,wasShop&&path[0]===returnTo.split('/')[0]?galleryScroll:0)
  }
+ StudioStyle.routeUpdate();
 }
 const locationForPicks=()=>'picks/'+shareData.join('-');
 function route(str,replace=false){
@@ -116,7 +117,7 @@ function saveChoice(k){
  const added=!shortlist.includes(k);shortlist=added?[...shortlist,k]:shortlist.filter(x=>x!==k);save('picks',shortlist);
  if(page==='shortlist'&&!isShop()){layoutObserver.disconnect();gallery()}
  else{
- $$('[data-a="save:'+k+'"]').forEach(el=>el.outerHTML=favBtn(+k[0],+k[1],isShop()));
+ $$('[data-a="save:'+k+'"]').forEach(el=>el.outerHTML=favBtn(+k[0],+k[1],isShop(),k));
  if($('.shortBtn b'))$('.shortBtn b').textContent=shortlist.length;
  }
  toast(added?'Saved '+designs[+k[0]].name+' with '+designs[+k[1]].logo:'Removed from shortlist')
@@ -124,7 +125,7 @@ function saveChoice(k){
 function share(){
  const pairs=isShop()?[key()]:shortlist;
  const url=location.href.split('#')[0]+'#'+(isShop()?'design/'+key():'picks/'+pairs.join('-'));
- const text=['My Showmart '+(pairs.length>1?'picks':'pick'),...pairs.map(k=>num(+k[0])+' '+designs[+k[0]].name+' + logo '+num(+k[1])+' '+designs[+k[1]].logo),url].join('\n');
+ const text=['My Showmart '+(pairs.length>1?'picks':'pick'),...pairs.map(k=>num(+k[0])+' '+designs[+k[0]].name+' + logo '+num(+k[1])+' '+designs[+k[1]].logo+(StudioStyle.describeKey(k)?' ('+StudioStyle.describeKey(k)+')':'')),url].join('\n');
  show(isShop()?'Share this design':'Share your shortlist',`<p>Copy your selection or open a WhatsApp draft. Your shopping bag and saved products stay on this device.</p><textarea id="shareText" readonly rows="6">${esc(text)}</textarea><div class="spread">${solid('copy','Copy selection','copy')}<a class="outline" href="https://wa.me/?text=${encodeURIComponent(text)}" target="_blank" rel="noopener noreferrer">WhatsApp</a></div>`)
 }
 function goStock(f,query=''){
@@ -135,7 +136,7 @@ function goStock(f,query=''){
  results.innerHTML=catalogue();
  const bar=$('.filters'),active=$('.filters .current');
  if(active)bar.scrollLeft=active.getBoundingClientRect().left-bar.getBoundingClientRect().left-16;
- results.scrollIntoView({block:'start',behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth'});
+ results.scrollIntoView({block:'start',behavior:document.documentElement.dataset.motion==='1'||matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth'});
 }
 function search(){
  show('Search Showmart',`${searchField()}<p>Browse by department</p><div class="dialogCats">${cats.map((c,i)=>btn('cat:'+i,img('c'+i)+c)).join('')}</div>`);
@@ -182,11 +183,12 @@ document.addEventListener('click',async e=>{
   const row=Number(a.slice(3));bag[row].qty+=v==='plus'?1:-1;if(!bag[row].qty)bag.splice(row,1);save('bag',bag);updateCount();showBag();return
  }
  switch(a){
+ case 'switchmode':StudioStyle.quick();break;
  case 'sites':case 'logos':case 'shortlist':route(a);break;
  case 'gallery':route('sites');break;
  case 'device':phone=!!n;layoutObserver.disconnect();gallery();break;
  case 'pair':pair(n);break;
- case 'pairWith':chosen[v[0]]=+v[1];save('logos',chosen);route('design/'+v);break;
+ case 'pairWith':chosen[v[0]]=+v[1];save('logos',chosen);route('design/'+key(+v[0],+v[1]));break;
  case 'choose':pickLogo();break;
  case 'logo':{
   logo=n;chosen[selected]=n;save('logos',chosen);history.replaceState(null,'','#design/'+key());closePanel();
@@ -198,7 +200,7 @@ document.addEventListener('click',async e=>{
  case 'share':share();break;
  case 'copy':{
  const t=$('#shareText');t.select();try{await navigator.clipboard.writeText(t.value);el.textContent='Copied'}catch{el.textContent=document.execCommand('copy')?'Copied':'Select and copy text'}break}
- case 'top':window.scrollTo({top:0,behavior:'smooth'});break;
+ case 'top':window.scrollTo({top:0,behavior:document.documentElement.dataset.motion==='1'?'instant':'smooth'});break;
  case 'close':closePanel();break;
  case 'slide':slide=n;$('.campaign').innerHTML=mast(selected,n);break;
  case 'search':search();break;

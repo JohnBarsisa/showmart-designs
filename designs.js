@@ -27,6 +27,12 @@ const goods=[
  ['Rattan pendant',3,54500,0,'A woven dome pendant that casts warm patterns of light.']
 ].map(([name,c,price,old,desc,options],id)=>({id,name,c,price,old,desc,options}));
 const paths={
+ palette:'<path d="M12 3C6.2 3 2 7.2 2 12s4.6 9 9 9c3.4 0 1.8-3.1 3-4.5 1.3-1.6 5.7.4 7.3-2.3C23.2 10.5 19.4 3 12 3Z"/><g fill="currentColor" stroke="none"><circle cx="6.4" cy="12.7" r="1.3"/><circle cx="9.1" cy="8.2" r="1.3"/><circle cx="14.3" cy="7.8" r="1.3"/><circle cx="17.6" cy="11.4" r="1.3"/></g>',
+ original:'<circle cx="12" cy="12" r="9"/><path d="M12 3a9 9 0 0 0 0 18Z" fill="currentColor"/>',
+ sun:'<circle cx="12" cy="12" r="4"/><path d="M12 1v2m0 18v2M1 12h2m18 0h2M4 4l1.5 1.5m13 13L20 20M4 20l1.5-1.5m13-13L20 4"/>',
+ moon:'<path d="M20.8 14A9 9 0 0 1 10 3.2 9 9 0 1 0 20.8 14Z"/>',
+ undo:'<path d="M8 4 3 9l5 5M3 9h12a6 6 0 1 1 0 12h-4"/>',
+ shuffle:'<path d="M3 6h2c6 0 8 12 14 12h2m-3-3 3 3-3 3M3 18h2c2.6 0 3.7-2.1 4.5-3.3M14 9c1.3-2 2.5-3 5-3h2m-3-3 3 3-3 3"/>',
  grid:'<rect x="3" y="3" width="7" height="7" rx="1.6"/><rect x="14" y="3" width="7" height="7" rx="1.6"/><rect x="3" y="14" width="7" height="7" rx="1.6"/><rect x="14" y="14" width="7" height="7" rx="1.6"/>',
  shapes:'<path d="M8 10 12.5 2l4.6 8Z"/><rect x="2.5" y="14" width="7.5" height="7.5" rx="1"/><circle cx="17.8" cy="17.7" r="4.1"/>',
  desktop:'<rect x="2" y="3.5" width="20" height="13.6" rx="2"/><path d="M12 17v4m-4 0h8"/>',
